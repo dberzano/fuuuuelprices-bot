@@ -5,14 +5,19 @@ import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-import httpx
 
+import httpx
 import questionary
 from rich.console import Console
 from rich.table import Table
 
 from fuuuuel.models import (
-    ConfigStation, Country, Currency, FuelPrice, FuelType, Station,
+    ConfigStation,
+    Country,
+    Currency,
+    FuelPrice,
+    FuelType,
+    Station,
 )
 from fuuuuel.providers import FranceProvider, SwitzerlandProvider
 from fuuuuel.utils import api_get, country_flag
@@ -33,6 +38,7 @@ def make_maps_url(lat: float | None, lon: float | None, config: dict) -> str | N
     template = config.get("maps_url_template", DEFAULT_MAPS_TEMPLATE)
     return template.format(lat=lat, lon=lon)
 
+
 PROVIDERS = {
     Country.FR: FranceProvider(),
     Country.CH: SwitzerlandProvider(),
@@ -45,11 +51,13 @@ def load_config() -> tuple[dict, list[ConfigStation]]:
         raw = json.load(f)
     stations = []
     for s in raw.get("stations", []):
-        stations.append(ConfigStation(
-            id=str(s["id"]),
-            label=s["label"],
-            country=Country(s.get("country", "FR").upper()),
-        ))
+        stations.append(
+            ConfigStation(
+                id=str(s["id"]),
+                label=s["label"],
+                country=Country(s.get("country", "FR").upper()),
+            )
+        )
     return raw, stations
 
 
@@ -96,7 +104,13 @@ def price_to_eur(fp: FuelPrice, eur_to_chf: float) -> float:
     return fp.price / eur_to_chf
 
 
-def build_fuel_rows(fuel: FuelType, stations: list[Station], labels: dict[str, str], eur_to_chf: float, config: dict) -> list[dict]:
+def build_fuel_rows(
+    fuel: FuelType,
+    stations: list[Station],
+    labels: dict[str, str],
+    eur_to_chf: float,
+    config: dict,
+) -> list[dict]:
     """Build sorted rows for a fuel type. Shared between terminal and telegram output."""
     rows = []
     for st in stations:
@@ -106,15 +120,17 @@ def build_fuel_rows(fuel: FuelType, stations: list[Station], labels: dict[str, s
         age, outdated = format_age(fp.updated_at)
         label = labels.get(st.id, st.name or st.address or st.id)
         maps_url = make_maps_url(st.latitude, st.longitude, config)
-        rows.append({
-            "label": label,
-            "country": st.country.value,
-            "price_eur": price_to_eur(fp, eur_to_chf),
-            "price_chf": price_to_chf(fp, eur_to_chf),
-            "age": age,
-            "outdated": outdated,
-            "maps_url": maps_url,
-        })
+        rows.append(
+            {
+                "label": label,
+                "country": st.country.value,
+                "price_eur": price_to_eur(fp, eur_to_chf),
+                "price_chf": price_to_chf(fp, eur_to_chf),
+                "age": age,
+                "outdated": outdated,
+                "maps_url": maps_url,
+            }
+        )
 
     if not rows:
         return []
@@ -131,7 +147,8 @@ def show_fuel_table(fuel: FuelType, rows: list[dict], eur_to_chf: float) -> bool
     cheapest = rows[0]["price_chf"]
     has_outdated = False
 
-    table = Table(title=f"{fuel.value.upper()} prices (EUR→CHF rate: {eur_to_chf:.4f})", show_edge=True)
+    title = f"{fuel.value.upper()} prices (EUR→CHF rate: {eur_to_chf:.4f})"
+    table = Table(title=title, caption="[italic]lowest price on top[/italic]", show_edge=True)
     table.add_column("EUR", justify="right")
     table.add_column("CHF", justify="right")
     table.add_column("Age", justify="right")
@@ -175,7 +192,9 @@ def show_fuel_table(fuel: FuelType, rows: list[dict], eur_to_chf: float) -> bool
 
     console.print(table)
     if has_outdated:
-        console.print(f"  [red]*[/red] [dim]price outdated (>{OUTDATED_DAYS} days since last update)[/dim]")
+        console.print(
+            f"  [red]*[/red] [dim]price outdated (>{OUTDATED_DAYS} days since last update)[/dim]"
+        )
     return True
 
 
@@ -193,7 +212,7 @@ def format_telegram_fuel(fuel: FuelType, rows: list[dict]) -> str:
         return ""
 
     cheapest = rows[0]["price_chf"]
-    lines = [f"*{_tg_escape(fuel.value.upper())}*", ""]
+    lines = [f"*{_tg_escape(fuel.value.upper())}*", f"_{_tg_escape('lowest price on top')}_", ""]
 
     for i, p in enumerate(rows):
         flag = country_flag(p["country"])
@@ -240,11 +259,15 @@ def send_telegram(config: dict, message: str):
     chat_id = tg_config["chat_id"]
 
     url = f"https://api.telegram.org/bot{token}/sendMessage"
-    resp = httpx.post(url, json={
-        "chat_id": chat_id,
-        "text": message,
-        "parse_mode": "MarkdownV2",
-    }, timeout=15)
+    resp = httpx.post(
+        url,
+        json={
+            "chat_id": chat_id,
+            "text": message,
+            "parse_mode": "MarkdownV2",
+        },
+        timeout=15,
+    )
     result = resp.json()
 
     if not result.get("ok"):
@@ -280,7 +303,7 @@ def cmd_me(args, config: dict, config_stations: list[ConfigStation]):
         if not rows:
             continue
         if args.top:
-            rows = rows[:args.top]
+            rows = rows[: args.top]
         any_shown = True
 
         # Terminal output
@@ -300,7 +323,9 @@ def cmd_me(args, config: dict, config_stations: list[ConfigStation]):
         sys.exit(1)
 
 
-def display_add_results(results: list[Station], config: dict, config_stations: list[ConfigStation], country: Country):
+def display_add_results(
+    results: list[Station], config: dict, config_stations: list[ConfigStation], country: Country
+):
     """Display search results and add selected stations to config."""
     existing_ids = {s.id for s in config_stations if s.country == country}
 
@@ -346,11 +371,13 @@ def display_add_results(results: list[Station], config: dict, config_stations: l
         label = st.name or st.address or st.id
         if st.address and st.name:
             label = f"{st.name} ({st.address})"
-        config["stations"].append({
-            "id": st.id if country == Country.CH else int(st.id),
-            "label": label,
-            "country": country.value,
-        })
+        config["stations"].append(
+            {
+                "id": st.id if country == Country.CH else int(st.id),
+                "label": label,
+                "country": country.value,
+            }
+        )
         existing_ids.add(st.id)
         added.append(label)
 
@@ -369,7 +396,7 @@ def cmd_add(args, config: dict, config_stations: list[ConfigStation]):
     """Search and add stations to config."""
     country = Country(args.country.upper())
     provider = PROVIDERS[country]
-    results = provider.search(cp=args.cp, ville=args.city)
+    results = provider.search(cp=args.postcode, ville=args.city)
 
     if not results:
         print("No stations found.")
@@ -448,20 +475,24 @@ def main():
     subparsers = parser.add_subparsers(dest="command")
 
     me_parser = subparsers.add_parser("me", help="Show fuel prices for configured stations")
-    me_parser.add_argument("type", nargs="?", help="Fuel type (diesel, sp95, sp98, e10, e85, gplc, gazole). Omit for all configured.")
+    me_parser.add_argument(
+        "type",
+        nargs="?",
+        help="Fuel type (diesel, sp95, sp98, e10, e85, gplc, gazole). Omit for all configured.",
+    )
     me_parser.add_argument("--tg", action="store_true", help="Also send to Telegram")
     me_parser.add_argument("--top", type=int, help="Show only top N cheapest stations")
 
     add_parser = subparsers.add_parser("add", help="Search and add stations")
     add_parser.add_argument("--country", required=True, help="Country: fr or ch")
-    add_parser.add_argument("--cp", help="Postcode")
+    add_parser.add_argument("--postcode", help="Postcode")
     add_parser.add_argument("--city", help="City name or prefix")
 
     subparsers.add_parser("tglink", help="Listen for Telegram chats and save chat_id to config")
 
     args = parser.parse_args()
 
-    if args.command == "add" and not args.cp and not args.city:
+    if args.command == "add" and not args.postcode and not args.city:
         print("Provide at least --cp or --city")
         sys.exit(1)
 

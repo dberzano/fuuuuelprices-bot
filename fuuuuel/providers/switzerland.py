@@ -1,18 +1,25 @@
 """Switzerland fuel price provider (TCS via Firestore)."""
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime
 from urllib.parse import urlencode
 
 import httpx
 
 from fuuuuel.models import (
-    ConfigStation, Country, Currency, FuelPrice, FuelType, Station,
+    ConfigStation,
+    Country,
+    Currency,
+    FuelPrice,
+    FuelType,
+    Station,
 )
 from fuuuuel.providers.base import Provider
 from fuuuuel.utils import api_get
 
-FIRESTORE_BASE = "https://firestore.googleapis.com/v1/projects/gas-prices-prod/databases/(default)/documents"
+FIRESTORE_BASE = (
+    "https://firestore.googleapis.com/v1/projects/gas-prices-prod/databases/(default)/documents"
+)
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
 # TCS fuel names → FuelType
@@ -62,12 +69,14 @@ def _parse_station(doc: dict) -> Station:
                 updated_at = datetime.fromisoformat(ts.replace("Z", "+00:00"))
             except ValueError:
                 pass
-        prices.append(FuelPrice(
-            fuel=fuel_type,
-            price=price,
-            currency=Currency.CHF,
-            updated_at=updated_at,
-        ))
+        prices.append(
+            FuelPrice(
+                fuel=fuel_type,
+                price=price,
+                currency=Currency.CHF,
+                updated_at=updated_at,
+            )
+        )
 
     # Parse address (formattedAddress is like "Rue du Clos 16, 1800 Vevey")
     formatted = fields.get("formattedAddress", {}).get("stringValue", "")
@@ -106,18 +115,23 @@ def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     R = 6371.0
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
-    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
+    )
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def _geocode(query: str) -> tuple[float, float] | None:
     """Geocode a query using Nominatim. Returns (lat, lng) or None."""
-    params = urlencode({
-        "q": query,
-        "countrycodes": "ch",
-        "format": "json",
-        "limit": 1,
-    })
+    params = urlencode(
+        {
+            "q": query,
+            "countrycodes": "ch",
+            "format": "json",
+            "limit": 1,
+        }
+    )
     url = f"{NOMINATIM_URL}?{params}"
     data = api_get(url)
     if not data:

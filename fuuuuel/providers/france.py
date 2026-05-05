@@ -1,10 +1,15 @@
 """France fuel price provider (data.economie.gouv.fr)."""
 
-from datetime import datetime, timezone
+from datetime import datetime
 from urllib.parse import urlencode
 
 from fuuuuel.models import (
-    ConfigStation, Country, Currency, FuelPrice, FuelType, Station,
+    ConfigStation,
+    Country,
+    Currency,
+    FuelPrice,
+    FuelType,
+    Station,
 )
 from fuuuuel.providers.base import Provider
 from fuuuuel.utils import api_get
@@ -36,12 +41,14 @@ def _parse_station(rec: dict) -> Station:
                 updated_at = datetime.fromisoformat(maj)
             except ValueError:
                 pass
-        prices.append(FuelPrice(
-            fuel=fuel_type,
-            price=float(price),
-            currency=Currency.EUR,
-            updated_at=updated_at,
-        ))
+        prices.append(
+            FuelPrice(
+                fuel=fuel_type,
+                price=float(price),
+                currency=Currency.EUR,
+                updated_at=updated_at,
+            )
+        )
 
     geom = rec.get("geom") or {}
     return Station(
