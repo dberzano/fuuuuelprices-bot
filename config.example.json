@@ -1,0 +1,15 @@
+{
+  "exchange_api": {
+    "base_url": "https://api.frankfurter.app"
+  },
+  "fuels": ["diesel", "e10", "sp95"],
+  "stations": [
+    {"id": 1710001, "label": "Hyper U Thoiry", "country": "FR"},
+    {"id": 1210001, "label": "Carrefour Ferney-Voltaire", "country": "FR"},
+    {"id": "07rvJp1QmEkAIbgzogqg", "label": "Coop Pronto Vevey", "country": "CH"}
+  ],
+  "telegram": {
+    "bot_token": "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",
+    "chat_id": "123456789"
+  }
+}

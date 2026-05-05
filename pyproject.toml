@@ -1,0 +1,13 @@
+[project]
+name = "fuuuuel"
+version = "0.1.0"
+description = "French fuel prices with EUR/CHF conversion"
+requires-python = ">=3.10,<3.14"
+dependencies = ["pydantic>=2.0", "rich>=13.0", "questionary>=2.0", "httpx>=0.27"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+fuuuuel = "fuuuuel.cli:main"
