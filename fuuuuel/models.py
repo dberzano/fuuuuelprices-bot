@@ -2,7 +2,6 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Optional
 
 from pydantic import BaseModel
 
@@ -59,21 +58,21 @@ class FuelPrice(BaseModel):
     fuel: FuelType
     price: float
     currency: Currency
-    updated_at: Optional[datetime] = None
+    updated_at: datetime | None = None
 
 
 class Station(BaseModel):
     id: str
-    name: Optional[str] = None
-    brand: Optional[str] = None
-    address: Optional[str] = None
-    city: Optional[str] = None
-    postcode: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    name: str | None = None
+    brand: str | None = None
+    address: str | None = None
+    city: str | None = None
+    postcode: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
     country: Country
     prices: list[FuelPrice] = []
-    distance_km: Optional[float] = None
+    distance_km: float | None = None
 
 
 class ConfigStation(BaseModel):
